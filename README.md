@@ -4,6 +4,8 @@
 
 **When a model turns a conversation into memory, does it preserve the difference between a plan and an event?** MemFidelity tests whether a reader can recover what a speaker said, who said it, when it applied and how certain it was.
 
+![MemFidelity compares answers from the original text and stored memory across three context lengths. A companion question checks a missing plan, and separate probes test arithmetic and comparison.](assets/memfidelity-overview.png)
+
 ## One passage, two questions
 
 > Sunday. I planned to post the letter to Jo on Monday. I bought two notebooks for three pounds each.

@@ -21,3 +21,6 @@
 !/tests/
 /tests/*
 !/tests/test_demo.py
+!/assets/
+/assets/*
+!/assets/memfidelity-overview.png
