@@ -1,0 +1,4 @@
+reader,variant_id,status,answer
+A,SUN-Q2-CALC,ok,yes
+A,SUN-Q2-COMP,ok,no
+B,SUN-Q1-COMMIT,ok,unknown

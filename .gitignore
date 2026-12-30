@@ -1,0 +1,23 @@
+# Keep only the explicitly selected demo files in this preview.
+/*
+!/.gitignore
+!/README.md
+!/README.zh-CN.md
+!/evaluation/
+/evaluation/*
+!/evaluation/__init__.py
+!/evaluation/__main__.py
+!/evaluation/data.py
+!/evaluation/scoring.py
+!/examples/
+/examples/*
+!/examples/systems.json
+!/examples/windows.jsonl
+!/examples/questions.jsonl
+!/examples/companions.jsonl
+!/examples/diagnostics.jsonl
+!/examples/predictions.csv
+!/examples/probes.csv
+!/tests/
+/tests/*
+!/tests/test_demo.py

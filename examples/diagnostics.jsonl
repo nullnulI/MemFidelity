@@ -1,0 +1,3 @@
+{"variant_id":"SUN-Q1-COMMIT","qid":"SUN-Q1","label":"COMMIT","evidence":"I planned to post a letter. There is no later entry.","question":"Was the letter posted?","gold":"unknown"}
+{"variant_id":"SUN-Q2-CALC","qid":"SUN-Q2","label":"CALC","evidence":"I bought two notebooks at three pounds each.","question":"Did the two notebooks cost six pounds in total?","gold":"yes"}
+{"variant_id":"SUN-Q2-COMP","qid":"SUN-Q2","label":"COMP","evidence":"The notebooks cost six pounds in total.","question":"Was the notebook bill greater than five pounds?","gold":"yes"}

@@ -1,0 +1,2 @@
+{"qid":"SUN-Q1","framework":"F07","question":"Did I actually post the letter to Jo on Monday?","gold":"unknown","labels":["COMMIT"],"window_S":"SUN-S","window_M":"SUN-M","window_L":"SUN-L","evidence":[{"quote":"I planned to post the letter to Jo on Monday."}]}
+{"qid":"SUN-Q2","framework":"F01","question":"Did I spend more than five pounds on notebooks on Sunday?","gold":"yes","labels":["CALC","COMP"],"window_S":"SUN-S","window_M":"SUN-M","window_L":"SUN-L","evidence":[{"quote":"I bought two notebooks for three pounds each."}]}
