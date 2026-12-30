@@ -1,4 +1,4 @@
-# Commitment Bench
+# MemFidelity
 
 [中文说明](README.zh-CN.md) · [Example questions](examples/questions.jsonl) · [Scoring code](evaluation/scoring.py)
 

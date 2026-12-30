@@ -1,4 +1,4 @@
-# Commitment Bench · 记忆写入忠实度评测
+# MemFidelity · 记忆写入忠实度评测
 
 [English](README.md) · [示例题目](examples/questions.jsonl) · [评分代码](evaluation/scoring.py)
 
