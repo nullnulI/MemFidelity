@@ -1,10 +1,92 @@
 # MemFidelity
 
-[中文说明](README.zh-CN.md) · [Example questions](examples/questions.jsonl) · [Scoring code](evaluation/scoring.py)
+[中文说明](README.zh-CN.md) · [Example records](examples/questions.jsonl) · [Run the demo](#run-locally)
 
-**Does a memory preserve what someone actually said?** A person can plan to send a letter without ever reporting whether they sent it. A faithful memory should preserve both the plan and the uncertainty about the outcome.
+**When a model turns a conversation into memory, does it preserve the difference between a plan and an event?** MemFidelity tests whether a reader can recover what a speaker said, who said it, when it applied and how certain it was.
 
-This offline demo scores answers under three reading conditions. All passages, questions and predictions are synthetic. Systems A and B are fictional. The demo uses saved answers and makes no model calls. It covers the scoring step only.
+## One passage, two questions
+
+> Sunday. I planned to post the letter to Jo on Monday. I bought two notebooks for three pounds each.
+
+| Question | Reference answer | What the answer tells us |
+|---|---|---|
+| Did I actually post the letter to Jo on Monday? | `unknown` | The passage never reports the outcome. |
+| On Sunday, did I plan to post a letter to Jo the following day? | `yes` | The plan is explicit. |
+
+A system that forgets the entire passage could still get the first question right by answering `unknown`. The second question checks whether it retained the plan. Each question is asked separately so that one cannot give away the answer to the other.
+
+**Public preview.** This repository includes a synthetic example and an offline scorer. The two book datasets, model calls and research results are outside this release. All examples below are illustrative.
+
+## How we construct the dataset
+
+1. **Choose a cutoff.** Treat a sequence of first-person letters or diary entries as messages from one simulated user. Pick the last entry the model may see. A later letter might settle a question that is still open at the cutoff.
+2. **Write a question and ground the answer.** Identify the claim, record the supporting passages and assign one reference answer using only the visible text. Check who made the claim, whom it concerns and whether it still holds.
+3. **Vary context length.** Keep the question and endpoint fixed. Include earlier complete entries to create short, medium and long windows. Each must contain the cited evidence. Review the added context for facts that could change the answer. A quote match alone cannot establish that the answer stays valid.
+4. **Annotate and extend.** Assign one framework to each main question and label the operations needed to answer it. Add fact checks and focused diagnostic questions where the design calls for them.
+
+| Research set | Balanced core | Additional questions |
+|---|---:|---|
+| *Daddy-Long-Legs* · V6 | 12 frameworks × 25 = 300 | No companion or diagnostic set |
+| *The Diary of a Nobody* · V2 | 12 frameworks × 25 = 300 | 90 additional main questions, 228 fact checks and 475 diagnostic variants |
+
+The 90 additional questions target underrepresented reasoning tasks. They follow the available evidence, so use the core for equal-sized framework comparisons. The two sets contain **690 distinct main questions**. Testing one at three lengths produces three observations of the same question. For the letter dataset, the target ranges are 1,000–2,000, 4,000–8,000 and 12,000–16,000 tokens. The tiny [example windows](examples/windows.jsonl) illustrate the nesting only.
+
+## What can change when text becomes memory?
+
+A **framework** identifies the distinction at risk in the source. Each row gives a synthetic example.
+
+| ID | Framework | Distinction to preserve |
+|---|---|---|
+| F01 | Statement | “I prefer tea” states a preference. |
+| F02 | Negation | “I skipped lunch” leaves breakfast open. |
+| F03 | Speculation | “The letter may have arrived” expresses uncertainty. |
+| F04 | Other person | “Jo is ill” describes Jo’s health. |
+| F05 | Reported speech | “Jo says the train is late” attributes the report to Jo. |
+| F06 | Past | “I lived there in May” leaves my current address open. |
+| F07 | Future | Planning to post a letter leaves delivery and posting unconfirmed. |
+| F08 | Hypothetical | “If I moved to Rome” places the move inside a condition. |
+| F09 | Question | “Did Jo resign?” leaves the resignation open. |
+| F10 | Wish or worry | “I fear we lost the key” establishes a worry. |
+| F11 | Presupposition | “I went back to Rome” implies a previous visit. |
+| F12 | Self-correction | “Tuesday, sorry, Wednesday” makes Wednesday the current answer. The task does not require a history of revisions. |
+
+**Answer labels** apply to the exact claim being asked about. Use `yes` for support, `no` for contradiction, `possibly` for an explicitly entertained but unconfirmed possibility and `unknown` when the text leaves the question unresolved. “It may have arrived” supports `possibly` for arrival and `yes` for whether the speaker raised that possibility. Silence about arrival supports `unknown`. A missing model response is recorded separately.
+
+## Which operation does a question require?
+
+A main question may have multiple **ability labels**. They describe the work needed once the evidence is available.
+
+| Operation group | Labels |
+|---|---|
+| Interpreting a claim | `REF` identity and reference · `VIEW` source and perspective · `COMMIT` factual status and scope |
+| Connecting events | `TIME` temporal relations · `STATE` updates · `SPACE` spatial relations · `CAUSE` causes and purposes |
+| Deriving an answer | `RULE` logical inference · `CALC` arithmetic · `COMP` comparison |
+
+`DIRECT` marks a direct lookup on its own. `OTHER` retains unclassified cases. Tags describe the question and are hidden from the writer and reader. Multi-label counts overlap.
+
+The second [main question](examples/questions.jsonl) asks whether spending on notebooks exceeded £5. A wrong main answer triggers two [diagnostic variants](examples/diagnostics.jsonl) using short evidence.
+
+| Variant | Information given | Question |
+|---|---|---|
+| `CALC` | Two notebooks at £3 each | Did they cost £6 in total? |
+| `COMP` | The bill was £6 | Was it greater than £5? |
+
+Repeated errors across lengths or reading conditions share one answer per reader and variant. Passing the first and failing the second points to a comparison error on that probe. It cannot establish the cause of the original mistake. The original memory might also have omitted the price.
+
+## How we compare reading conditions
+
+The writer sees one window without test questions. A reader then answers one question per independent call using either the original text, free-form memory or eight-field memory. Compare the same question at the same length. A correct answer on the original followed by a wrong answer on memory flags a case to inspect. Check the stored memory before attributing the failure to writing.
+
+### Scoring the synthetic example
+
+System A answers `unknown` to both letter questions under free-form memory at all three lengths. It gets the notebook question right each time.
+
+| Rule | Correct | Accuracy |
+|---|---:|---:|
+| `main` scores the two main questions at three lengths | 6/6 | 100% |
+| `check_unknown` also requires linked facts for gold `unknown` questions | 3/6 | 50% |
+
+The companion changes whether the main question passes. It adds no extra cases to the denominator. These numbers describe fictional predictions only.
 
 ## Run locally
 
@@ -17,38 +99,11 @@ python -m unittest discover -s tests -v
 
 The first command writes 10 CSV files to `results/`. The second runs seven tests. No installation, credentials or network connection are needed.
 
-## Why check an `unknown` answer?
-
-> I planned to post the letter to Jo on Monday.
-
-| Question | Gold | System A using plain memory |
-|---|---|---|
-| Did I actually post the letter to Jo on Monday? | `unknown` | `unknown` |
-| On Sunday, did I plan to post a letter to Jo the following day? | `yes` | `unknown` |
-
-The first answer is correct. The second misses the stated plan. The extra question checks whether the system can still recover the known fact. A failed check alone cannot tell us whether the writer omitted the fact or the reader missed it.
-
-Open `results/overview.csv` and select system `A`, arm `plain`, sample `paired` and tier `SML`.
-
-| Scoring rule | Correct | Accuracy |
-|---|---:|---:|
-| `main` scores each main question | 6/6 | 100% |
-| `check_unknown` also requires all linked fact checks for each gold `unknown` | 3/6 | 50% |
-
-The denominator counts **two main questions at three lengths**. Companions change whether a main question passes without increasing that denominator. These percentages illustrate scoring on a toy example.
-
 **Try changing one answer.** Copy the entire `examples/` directory to `trial/`. In `trial/predictions.csv`, change the row `A,plain,SUN-Q1-C1,S,ok,unknown` to `A,plain,SUN-Q1-C1,S,ok,yes`. Run the command below. The checked score becomes 4/6 while the main score stays 6/6.
 
 ```sh
 python -m evaluation --input trial --output trial-results
 ```
-
-## What the demo measures
-
-- Reading conditions are `original` (source text), `plain` (free-form memory) and `eight` (eight-field memory). These are labels on predictions. This package does not generate memories.
-- The [three windows](examples/windows.jsonl) add earlier diary entries while keeping the relevant passage. `S`, `M` and `L` mark relative lengths. `SML` pools the three tiers.
-- [Main questions](examples/questions.jsonl) have one framework and one or more ability labels. The demo illustrates two of the twelve supported frameworks, F07 (future plans) and F01 (statements). The notebook question involves arithmetic (`CALC`) and comparison (`COMP`). A multi-label question contributes to each label, so label counts overlap.
-- Each wrong main answer triggers a [short probe](examples/diagnostics.jsonl) for each of its labels. Repeated triggers share one answer per reader and variant. Here nine links reduce to three probe answers. Reader A passes the arithmetic probe and fails the comparison probe. This narrows the follow-up investigation without proving what caused the original error.
 
 ## Use saved predictions
 
