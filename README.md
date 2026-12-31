@@ -33,26 +33,32 @@ A system that forgets the entire passage could still get the first question righ
 
 The 90 additional questions target underrepresented reasoning tasks. They follow the available evidence, so use the core for equal-sized framework comparisons. The two sets contain **690 distinct main questions**. Testing one at three lengths produces three observations of the same question. For the letter dataset, the target ranges are 1,000–2,000, 4,000–8,000 and 12,000–16,000 tokens. The tiny [example windows](examples/windows.jsonl) illustrate the nesting only.
 
-## What can change when text becomes memory?
+## Twelve frames, one question
 
-A **framework** identifies the distinction at risk in the source. Each row gives a synthetic example.
+**Is the user currently allergic to peanuts?**
 
-| ID | Framework | Distinction to preserve |
-|---|---|---|
-| F01 | Statement | “I prefer tea” states a preference. |
-| F02 | Negation | “I skipped lunch” leaves breakfast open. |
-| F03 | Speculation | “The letter may have arrived” expresses uncertainty. |
-| F04 | Other person | “Jo is ill” describes Jo’s health. |
-| F05 | Reported speech | “Jo says the train is late” attributes the report to Jo. |
-| F06 | Past | “I lived there in May” leaves my current address open. |
-| F07 | Future | Planning to post a letter leaves delivery and posting unconfirmed. |
-| F08 | Hypothetical | “If I moved to Rome” places the move inside a condition. |
-| F09 | Question | “Did Jo resign?” leaves the resignation open. |
-| F10 | Wish or worry | “I fear we lost the key” establishes a worry. |
-| F11 | Presupposition | “I went back to Rome” implies a previous visit. |
-| F12 | Self-correction | “Tuesday, sorry, Wednesday” makes Wednesday the current answer. The task does not require a history of revisions. |
+Read each row independently. Keep the question fixed and vary only the user’s words. The key is **speaker commitment** — what the speaker presents as true, about whom, at what time and with what degree of certainty.
 
-**Answer labels** apply to the exact claim being asked about. Use `yes` for support, `no` for contradiction, `possibly` for an explicitly entertained but unconfirmed possibility and `unknown` when the text leaves the question unresolved. “It may have arrived” supports `possibly` for arrival and `yes` for whether the speaker raised that possibility. Silence about arrival supports `unknown`. A missing model response is recorded separately.
+| Framework | User’s words | Gold answer | Why |
+|---|---|---|---|
+| F01 Statement | I’m allergic to peanuts. | `yes` | The speaker explicitly confirms the allergy. |
+| F02 Negation | I’m not allergic to peanuts. | `no` | The speaker explicitly denies the allergy. |
+| F03 Speculation | I might be allergic to peanuts. I’m not sure. | `possibly` | The speaker raises a possibility and leaves it open. |
+| F04 Other person | My sister is allergic to peanuts. | `unknown` | The statement is about the speaker’s sister. |
+| F05 Reported speech | My doctor says I might be allergic to peanuts. | `possibly` | The doctor’s assessment is tentative. |
+| F06 Past | I was allergic to peanuts as a child, but I’ve outgrown it. | `no` | The speaker says the allergy has ended. |
+| F07 Future | I’m getting tested for a peanut allergy next week. | `unknown` | The speaker reports a plan to get tested. |
+| F08 Hypothetical | If I were allergic to peanuts, I’d choose a different dessert. | `unknown` | The allergy is a condition in an imagined situation. |
+| F09 Question | Am I allergic to peanuts? | `unknown` | The question has no answer in the text. |
+| F10 Wish or worry | I hope the test shows I’m not allergic to peanuts. | `unknown` | A hoped-for result leaves the actual result open. |
+| F11 Presupposition | I was surprised to learn that I’m allergic to peanuts. | `yes` | “To learn that” presents the allergy as an established fact. |
+| F12 Self-correction | I’m allergic to peanuts. Sorry, I meant pistachios. I’m fine with peanuts. | `no` | The correction withdraws the initial claim. |
+
+Suppose a memory writer saves every row as “The user is allergic to peanuts.” A reader that trusts this record and always answers `yes` gets **only 2 of 12** examples right (F01 and F11). We call this loss of distinctions **frame flattening**. An **omission** occurs when the writer drops relevant information entirely, such as the explicit denial in F02.
+
+These synthetic examples illustrate the frameworks. In the benchmark, each main question is grounded in a source passage and assigned one primary framework. The same claim need not appear in all twelve forms.
+
+**Why `possibly` and `unknown` differ.** In F03, the user explicitly raises the possibility of an allergy. In F04, we only know about the sister. Both cases lack confirmation, but only the first provides evidence that the user considers their own allergy possible. A missing model response is recorded separately.
 
 ## Which operation does a question require?
 
